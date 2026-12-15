@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.mjs",
+    "stamp": "node scripts/stamp.mjs",
     "vendor": "node scripts/vendor.mjs",
     "test": "node --test test/*.test.mjs"
   },

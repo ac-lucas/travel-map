@@ -1,6 +1,6 @@
 /* global d3, topojson */
-import { createSearch } from './places.js';
-import * as store from './store.js';
+import { createSearch } from './places.js?v=986eb124';
+import * as store from './store.js?v=986eb124';
 
 const TYPES = {
   been: { name: 'Been', color: 'var(--been)', glyph: '<path d="M7.6 11.8l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="2.4"/>' },

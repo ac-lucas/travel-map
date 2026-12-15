@@ -2,7 +2,7 @@
 
 https://ac-lucas.github.io/travel-map/
 
-Sign in with Google to see the map. Pins and photos are saved in Firebase, and only accounts named in the database rules can load them. Pushing to `main` updates the site.
+Sign in with Google to see the map. Pins and photos are saved in Firebase, and only accounts named in the database rules can load them. Pushing to `main` updates the site; run `npm run stamp` before committing a change to the site's code, so browsers don't keep using an old copy.
 
 Run it on this computer, then open http://localhost:4173
 
