@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { findPlaces, plain } from '../public/places.js';
+import { findPlaces, plain } from '../places.js';
 
 test('finds places without accents and by country', () => {
   const places = [['Paris', 'France'], ['Paris', 'TX, United States'], ['Tromsø', 'Norway'], ['San José', 'Costa Rica']]

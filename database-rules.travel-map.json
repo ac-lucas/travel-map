@@ -1,14 +1,14 @@
 {
-  "travelMap": {
+  "travel": {
     "access": {
       "$email": {
         ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && $email === auth.token.email.toLowerCase().replace('.', ',')"
       }
     },
     "pins": {
-      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
       "$pin": {
-        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
         ".validate": "$pin.matches(/^[0-9a-z-]+$/) && newData.hasChildren(['name', 'lon', 'lat']) && (newData.child('without').exists() || newData.child('with').exists())",
         "name": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
@@ -55,9 +55,9 @@
       }
     },
     "photos": {
-      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
       "$photo": {
-        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travel/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
         ".validate": "newData.isString() && newData.val().length < 2000000 && newData.val().beginsWith('data:image/jpeg;base64,')"
       }
     }

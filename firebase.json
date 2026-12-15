@@ -1,9 +1,0 @@
-{
-  "hosting": {
-    "site": "amy-travel-map",
-    "public": "public",
-    "headers": [
-      { "source": "**", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }, { "key": "Cache-Control", "value": "no-cache" }, { "key": "X-Frame-Options", "value": "DENY" }] }
-    ]
-  }
-}

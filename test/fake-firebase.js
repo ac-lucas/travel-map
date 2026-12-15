@@ -1,7 +1,7 @@
 // Stands in for Firebase when the server runs with --fake, so the app can be
 // tried without signing in. Data lasts until the tab closes. Sign in as someone
 // else by setting localStorage.fakeUser (friend@example.com only views).
-const read = () => JSON.parse(sessionStorage.fakeDb || '{"travelMap":{"access":{"me@example,com":"edit","friend@example,com":"view"}}}');
+const read = () => JSON.parse(sessionStorage.fakeDb || '{"travel":{"access":{"me@example,com":"edit","friend@example,com":"view"}}}');
 const clean = (v) => { // like the real database: no nulls, no empty objects or lists
   if (v === null || typeof v !== 'object') return v;
   const entries = Object.entries(v).map(([k, x]) => [k, clean(x)]).filter(([, x]) => x !== null && x !== undefined);
@@ -15,7 +15,7 @@ let user = JSON.parse(sessionStorage.fakeSignedIn || 'null');
 let tell = () => {};
 
 const put = (changes) => {
-  if (at(`travelMap/access/${user?.email.replaceAll('.', ',')}`) !== 'edit') throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' });
+  if (at(`travel/access/${user?.email.replaceAll('.', ',')}`) !== 'edit') throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' });
   const db = read();
   for (const [path, value] of changes) {
     const keys = path.split('/');

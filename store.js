@@ -1,4 +1,4 @@
-// Sign-in, pins and photos. Everything lives under /travelMap in the shared
+// Sign-in, pins and photos. Everything lives under /travel in the shared
 // Firebase project, so the other apps in it are left alone.
 import {
   initializeApp, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as leave,
@@ -8,7 +8,7 @@ import config from './firebase-config.js';
 
 const app = initializeApp(config);
 const auth = getAuth(app);
-const root = ref(getDatabase(app), 'travelMap');
+const root = ref(getDatabase(app), 'travel');
 
 // Database keys can't contain dots, so a.b@gmail.com is stored as a,b@gmail,com
 export const emailKey = (email) => email.toLowerCase().replaceAll('.', ',');

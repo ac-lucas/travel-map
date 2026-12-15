@@ -663,16 +663,16 @@ function onStore(state) {
     const now = pins.find((p) => p.id === cardPin.id);
     if (now) showCard(now, cardStays); else hideCard();
   }
-  if (!pins.length && canEdit && !offered) { offered = true; offerLocalPins(); }
+  if (!pins.length && canEdit && !offered) { offered = true; offerStarterPins(); }
 }
 
-// First run on this computer: copy over what was saved here before Firebase.
-async function offerLocalPins() {
+// First run: offer the pins in data/, so the map doesn't start blank.
+async function offerStarterPins() {
   const res = await fetch('data/pins.json').catch(() => null);
   if (!res?.ok || !res.headers.get('content-type')?.includes('json')) return;
   const local = await res.json();
   if (!local.length) return;
-  toast(`${local.length} pins are saved on this computer.`, 'Copy them here', async () => {
+  toast('Your map is empty.', `Add the ${local.length} starter pins`, async () => {
     try {
       for (const pin of local) {
         const images = [];
@@ -687,7 +687,7 @@ async function offerLocalPins() {
         }
         await store.savePin({ ...pin, images });
       }
-      toast(`Copied ${local.length} pins.`);
+      toast(`Added ${local.length} pins.`);
     } catch (err) { toast(err.message); }
   }, true);
 }

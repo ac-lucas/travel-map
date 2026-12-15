@@ -1,22 +1,24 @@
 # Travel map
 
-Private travel map. Sign in with Google to see it; pins and photos are saved in Firebase.
+https://ac-lucas.github.io/travel-map/
+
+Sign in with Google to see the map. Pins and photos are saved in Firebase, and only people on the list can load them. Pushing to `main` updates the site.
 
 Run it on this computer, then open http://localhost:4173
 
     npm start
 
+**This repo is public.** Never add real pins, photos, backups or email addresses to it.
+
 ## Firebase
 
-The map is one app inside the shared `house-motives` project. Everything it saves is under `travelMap` in the Realtime Database:
+The map is one app inside a shared Firebase project. Everything it saves is under `travel` in the Realtime Database:
 
-- `travelMap/access`: who can get in. The key is the Gmail address in lowercase with every dot as a comma, the value is `edit` or `view`. Example: `jane,doe@gmail,com: "edit"`. Change it in the Firebase console.
-- `travelMap/pins`: every pin
-- `travelMap/photos`: photos, shrunk to 1600px with location data removed
+- `travel/access`: who can get in. The key is the Gmail address in lowercase with every dot as a comma, the value is `edit` or `view`. Example: `jane,doe@gmail,com: "edit"`. Change it in the Firebase console.
+- `travel/pins`: every pin
+- `travel/photos`: photos, shrunk to 1600px with location data removed
 
 `database-rules.travel-map.json` is **only this app's section** of the rules. The rules are shared by every app in the project, so add this section next to the others. Never replace the whole file with it. Also check the rest of the rules: a `.read` or `.write` at the very top applies to everything below it, this map included.
-
-`firebase.json` leaves the database rules out and names its own hosting site (`amy-travel-map`), so deploying from here can't replace another app's rules or website.
 
 ## Backups
 
@@ -24,14 +26,14 @@ The map is one app inside the shared `house-motives` project. Everything it save
 
 ## Files
 
-- `public/app.js`: map, pins, filters, scrubber, pin form
-- `public/store.js`: sign-in and saving
-- `public/places.js`: place search
-- `public/style.css`: colors are at the top
-- `data/`: the pins from before Firebase, offered for copying on the first sign-in on this computer
+- `app.js`: map, pins, filters, scrubber, pin form
+- `store.js`: sign-in and saving
+- `places.js`: place search
+- `style.css`: colors are at the top
+- `data/`: starter pins, offered when the map is empty
 - `npm test`: checks the privacy rules and place search
 - `npm start -- --fake`: the map at http://localhost:4174 with a pretend Firebase, for trying changes
-- `npm install && npm run vendor`: rebuilds `public/vendor` after changing a dependency
+- `npm install && npm run vendor`: rebuilds `vendor` after changing a dependency
 
 ## Sources
 

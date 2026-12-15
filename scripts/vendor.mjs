@@ -1,10 +1,10 @@
-// Copies the map libraries, country shapes, font and city list into public/vendor.
+// Copies the map libraries, country shapes, font and city list into vendor.
 // Only needed after changing a dependency: npm install && npm run vendor
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import cities from 'all-the-cities';
 import { build } from 'esbuild';
 
-const out = 'public/vendor/';
+const out = 'vendor/';
 await mkdir(out, { recursive: true });
 await Promise.all([
   copyFile('node_modules/d3/dist/d3.min.js', out + 'd3.min.js'),

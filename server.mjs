@@ -1,5 +1,4 @@
-// Opens the map on this computer: serves public/, plus data/ so the pins that
-// were saved here before Firebase can be copied over.
+// Opens the map on this computer, the same way GitHub Pages serves it.
 import { createServer } from 'node:http';
 import { createReadStream } from 'node:fs';
 import { stat } from 'node:fs/promises';
@@ -15,9 +14,10 @@ const TYPES = {
 };
 
 function locate(path) {
+  if (/\/\.|\/node_modules\//.test(path)) return null; // keep .git and friends out
   if (FAKE && path === '/vendor/firebase.js') return at('test/fake-firebase.js');
-  const [root, rest] = path.startsWith('/data/') ? [at('data'), path.slice(5)] : [at('public'), path === '/' ? '/index.html' : path];
-  const full = normalize(join(root, rest));
+  const root = at('.').replace(/[\\/]$/, '');
+  const full = normalize(join(root, path === '/' ? 'index.html' : path));
   return full.startsWith(root + sep) ? full : null;
 }
 
