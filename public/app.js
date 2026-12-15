@@ -1,5 +1,6 @@
 /* global d3, topojson */
 import { createSearch } from './places.js';
+import * as store from './store.js';
 
 const TYPES = {
   been: { name: 'Been', color: 'var(--been)', glyph: '<path d="M7.6 11.8l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="2.4"/>' },
@@ -264,7 +265,7 @@ function showCard(pin, stays) {
   if (cardPin !== pin || card.hidden) {
     const who = (key) => (pin[key] ? `<li><i style="--c:${TYPES[pin[key]].color}"></i>${VIEWS[key]}: ${TYPES[pin[key]].name.toLowerCase()}</li>` : '');
     card.innerHTML = `
-      ${pin.images.length ? `<div class="shots">${pin.images.map((n, i) => `<a href="data/images/${n}" target="_blank" rel="noopener"><img src="data/images/${n}" alt="${esc(pin.name)}, image ${i + 1}"></a>`).join('')}</div>` : ''}
+      ${pin.images.length ? `<div class="shots">${pin.images.map((n, i) => `<a target="_blank"><img data-photo="${esc(n)}" alt="${esc(pin.name)}, image ${i + 1}"></a>`).join('')}</div>` : ''}
       <div class="body">
         <h2>${esc(pin.name)}</h2>
         <ul>${who('without')}${who('with')}</ul>
@@ -273,12 +274,24 @@ function showCard(pin, stays) {
         ${canEdit ? '<button type="button" class="edit">Edit pin</button>' : ''}
       </div>`;
     card.scrollTop = 0;
+    fillPhotos(card);
   }
   cardPin = pin;
   card.hidden = false;
   pinEls.get(pin.id)?.classList.add('open');
   placeCard();
   schedule();
+}
+
+// Photos load after the card or form is on screen.
+function fillPhotos(box) {
+  for (const img of box.querySelectorAll('img[data-photo]')) {
+    store.photo(img.dataset.photo).then((photo) => {
+      if (!photo) return;
+      img.src = photo.url;
+      if (img.parentElement.matches('a')) img.parentElement.href = photo.url;
+    }, () => {});
+  }
 }
 
 function hideCard() {
@@ -409,15 +422,6 @@ const search = createSearch({
   onPick: (place) => { draft.name = place.name; setSpot(place.lon, place.lat); flyTo(place.lon, place.lat, Math.max(t.k, place.zoom)); },
 });
 
-async function send(path, options) {
-  let res;
-  try { res = await fetch(path, options); } catch { throw new Error("Couldn't save. Is the map's server still running?"); }
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Couldn't save.");
-  return data;
-}
-const putPin = (pin) => send(`api/pins/${pin.id}`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(pin) });
-
 document.querySelectorAll('#form fieldset').forEach((set) => {
   const who = set.dataset.who;
   const options = [['', { name: 'None', color: '#4c6a79' }], ...Object.entries(TYPES)];
@@ -504,7 +508,8 @@ $('times').addEventListener('click', (e) => {
 $('notes').addEventListener('input', (e) => { draft.notes = e.target.value; });
 
 function renderImages() {
-  $('images').innerHTML = draft.images.map((n, i) => `<div><img src="data/images/${n}" alt="Image ${i + 1}"><button type="button" data-i="${i}" aria-label="Remove image ${i + 1}">×</button></div>`).join('');
+  $('images').innerHTML = draft.images.map((n, i) => `<div><img data-photo="${esc(n)}" alt="Image ${i + 1}"><button type="button" data-i="${i}" aria-label="Remove image ${i + 1}">×</button></div>`).join('');
+  fillPhotos($('images'));
 }
 $('images').addEventListener('click', (e) => { if (e.target.dataset.i) { draft.images.splice(e.target.dataset.i, 1); renderImages(); } });
 
@@ -523,7 +528,12 @@ async function shrink(file) {
     g.fillStyle = '#fff';
     g.fillRect(0, 0, c.width, c.height);
     g.drawImage(img, 0, 0, c.width, c.height);
-    return await new Promise((done, no) => c.toBlob((b) => (b ? done(b) : no(new Error())), 'image/jpeg', 0.85));
+    let data;
+    for (const quality of [0.85, 0.7, 0.5]) {
+      data = c.toDataURL('image/jpeg', quality);
+      if (data.length < 1_900_000) break; // the database rules allow 2 million
+    }
+    return data;
   } catch {
     throw new Error(`This browser can't open ${file.name || 'that image'}. Try a JPG or PNG.`);
   } finally { URL.revokeObjectURL(url); }
@@ -540,8 +550,7 @@ async function addImages(files) {
   $('save').textContent = 'Adding images…';
   try {
     for (const f of images) {
-      const { name } = await send('api/images', { method: 'POST', headers: { 'content-type': 'image/jpeg' }, body: await shrink(f) });
-      target.images.push(name);
+      target.images.push(store.addPhoto(await shrink(f)));
       if (draft === target) renderImages();
     }
   } catch (err) {
@@ -569,31 +578,31 @@ $('form').addEventListener('submit', async (e) => {
     : draft.times.some((time) => !time.months.length) ? ['Choose at least one month, or remove that time of year.', $('times').querySelector('.months button')]
     : null;
   if (problem) { $('error').textContent = problem[0]; problem[1].focus(); return; }
+  const target = draft;
   $('save').disabled = true;
+  $('save').textContent = 'Saving…';
   try {
-    const saved = await putPin(draft);
-    const at = pins.findIndex((p) => p.id === saved.id);
-    if (at < 0) pins.push(saved); else pins[at] = saved;
-    closePanel(false);
+    await store.savePin(target);
+    if (draft === target) closePanel(false);
     render();
-    const el = pinEls.get(saved.id);
-    if (el.classList.contains('off')) toast(`Saved ${saved.name}. It's hidden by your current filters.`, 'Show it', () => {
+    if (pinEls.get(target.id)?.classList.contains('off')) toast(`Saved ${target.name}. It's hidden by your current filters.`, 'Show it', () => {
       month = 0; view = 'all'; Object.keys(typeOn).forEach((key) => { typeOn[key] = true; }); render();
     });
-    else toast(`Saved ${saved.name}.`);
-  } catch (err) { $('error').textContent = err.message; } finally { $('save').disabled = uploads > 0; }
+    else toast(`Saved ${target.name}.`);
+  } catch (err) {
+    if (draft === target) $('error').textContent = err.message; else toast(err.message);
+  } finally { $('save').disabled = uploads > 0; $('save').textContent = 'Save pin'; }
 });
 $('cancel').addEventListener('click', () => closePanel(true));
 $('add').addEventListener('click', () => openPanel(null));
 $('delete').addEventListener('click', async () => {
   const pin = pins.find((p) => p.id === draft.id);
-  try { await send(`api/pins/${pin.id}`, { method: 'DELETE' }); } catch (err) { $('error').textContent = err.message; return; }
-  pins = pins.filter((p) => p !== pin);
+  let undo;
+  $('delete').disabled = true;
+  try { undo = await store.deletePin(pin); } catch (err) { $('error').textContent = err.message; return; } finally { $('delete').disabled = false; }
   closePanel(false);
   render();
-  toast(`Deleted ${pin.name}.`, 'Undo', async () => {
-    try { pins.push(await putPin(pin)); render(); } catch (err) { toast(err.message); }
-  });
+  toast(`Deleted ${pin.name}.`, 'Undo', () => undo().catch((err) => toast(err.message)));
 });
 
 addEventListener('keydown', (e) => {
@@ -603,7 +612,7 @@ addEventListener('keydown', (e) => {
 addEventListener('beforeunload', (e) => { if (draft && JSON.stringify(draft) !== draftStart) e.preventDefault(); });
 
 let toastTimer = 0;
-function toast(message, action, run) {
+function toast(message, action, run, stay) {
   const el = $('toast');
   el.textContent = message;
   if (action) {
@@ -615,19 +624,88 @@ function toast(message, action, run) {
   }
   el.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { el.hidden = true; }, action ? 9000 : 3000);
+  if (!stay) toastTimer = setTimeout(() => { el.hidden = true; }, action ? 9000 : 3000);
 }
 
 /* ---------------------------------------------------------------- start */
 
-async function loadPins() {
-  const live = await fetch('api/pins').catch(() => null);
-  if (live?.ok) { canEdit = true; return live.json(); }
-  // No local server (a hosted copy): show the saved pins, without editing.
-  const saved = await fetch('data/pins.json');
-  if (!saved.ok) throw new Error();
-  return saved.json();
+// Signed out, not allowed, or still checking: show the gate over a plain map.
+function showGate(state) {
+  if (draft) closePanel(false);
+  hideCard();
+  $('toast').hidden = true;
+  pins = [];
+  canEdit = false;
+  const words = {
+    wait: 'Loading…',
+    out: '',
+    denied: `${state.email} isn't on the list for this map.`,
+    error: "Couldn't load your pins. Check your connection, then reload the page.",
+  };
+  $('gate-text').textContent = words[state.status];
+  $('sign-in').hidden = state.status === 'wait' || state.status === 'error';
+  $('sign-in').textContent = state.status === 'denied' ? 'Use another account' : 'Sign in with Google';
+  if (!document.body.classList.contains('locked')) { document.body.classList.add('locked'); resize(); }
+  render();
 }
+
+let offered = false;
+function onStore(state) {
+  if (state.status !== 'ready') return showGate(state);
+  const first = document.body.classList.contains('locked');
+  pins = state.pins;
+  canEdit = state.canEdit;
+  $('account').title = state.email;
+  $('add').hidden = !canEdit || Boolean(draft);
+  if (first) { document.body.classList.remove('locked'); resize(); }
+  render();
+  if (cardPin) { // the open card may have changed on another device
+    const now = pins.find((p) => p.id === cardPin.id);
+    if (now) showCard(now, cardStays); else hideCard();
+  }
+  if (!pins.length && canEdit && !offered) { offered = true; offerLocalPins(); }
+}
+
+// First run on this computer: copy over what was saved here before Firebase.
+async function offerLocalPins() {
+  const res = await fetch('data/pins.json').catch(() => null);
+  if (!res?.ok || !res.headers.get('content-type')?.includes('json')) return;
+  const local = await res.json();
+  if (!local.length) return;
+  toast(`${local.length} pins are saved on this computer.`, 'Copy them here', async () => {
+    try {
+      for (const pin of local) {
+        const images = [];
+        for (const name of pin.images) {
+          const blob = await (await fetch(`data/images/${name}`)).blob();
+          images.push(store.addPhoto(await new Promise((done, no) => {
+            const reader = new FileReader();
+            reader.onload = () => done(reader.result);
+            reader.onerror = no;
+            reader.readAsDataURL(blob);
+          })));
+        }
+        await store.savePin({ ...pin, images });
+      }
+      toast(`Copied ${local.length} pins.`);
+    } catch (err) { toast(err.message); }
+  }, true);
+}
+
+$('sign-in').addEventListener('click', () => {
+  store.signIn().catch((err) => { $('gate-text').textContent = err.message; });
+});
+$('sign-out').addEventListener('click', () => { if (closePanel(true)) store.signOut(); });
+$('backup').addEventListener('click', async () => {
+  $('backup').disabled = true;
+  try {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await store.backup());
+    link.download = `travel-map-${new Date().toLocaleDateString('en-CA')}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+  } catch { toast("Couldn't make the backup. Check your connection and try again."); } finally { $('backup').disabled = false; }
+});
 
 // Drops the straight segments along the date line and the pole, which are the
 // edge of the data and not a coast.
@@ -658,9 +736,8 @@ async function loadWorld() {
 resize();
 new ResizeObserver(() => { resize(); renderPins(); }).observe(mapEl);
 document.fonts.ready.then(() => { for (const el of pinEls.values()) el.size = null; for (const c of countries) c.textWidth = 0; schedule(); });
-renderControls();
-await Promise.all([
-  loadWorld().then(resize).catch(() => toast("Couldn't load the map. Reload the page to try again.")),
-  loadPins().then((list) => { pins = list; $('add').hidden = !canEdit; }).catch(() => toast("Couldn't load your pins. Reload the page to try again.")),
-]);
+showGate({ status: 'wait' });
+store.watch(onStore);
+await loadWorld().catch(() => toast("Couldn't load the map. Reload the page to try again."));
+resize();
 render();

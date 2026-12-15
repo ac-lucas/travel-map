@@ -2,6 +2,7 @@
 // Only needed after changing a dependency: npm install && npm run vendor
 import { copyFile, mkdir, writeFile } from 'node:fs/promises';
 import cities from 'all-the-cities';
+import { build } from 'esbuild';
 
 const out = 'public/vendor/';
 await mkdir(out, { recursive: true });
@@ -20,3 +21,17 @@ const rows = cities
   .map((c) => [c.name, c.country, +c.loc.coordinates[0].toFixed(3), +c.loc.coordinates[1].toFixed(3), ...(c.country === 'US' ? [c.adminCode] : [])]);
 await writeFile(out + 'cities.json', JSON.stringify(rows));
 console.log(`${rows.length} cities`);
+
+// Just the parts of Firebase the map uses, in one file.
+await build({
+  stdin: {
+    contents: `
+      export { initializeApp } from 'firebase/app';
+      export { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
+      export { getDatabase, ref, child, get, set, update, onValue } from 'firebase/database';
+    `,
+    resolveDir: '.',
+  },
+  bundle: true, minify: true, format: 'esm', platform: 'browser', target: 'safari16', legalComments: 'none',
+  outfile: out + 'firebase.js',
+});

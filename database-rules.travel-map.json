@@ -1,0 +1,65 @@
+{
+  "travelMap": {
+    "access": {
+      "$email": {
+        ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && $email === auth.token.email.toLowerCase().replace('.', ',')"
+      }
+    },
+    "pins": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
+      "$pin": {
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
+        ".validate": "$pin.matches(/^[0-9a-z-]+$/) && newData.hasChildren(['name', 'lon', 'lat']) && (newData.child('without').exists() || newData.child('with').exists())",
+        "name": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+        },
+        "lon": {
+          ".validate": "newData.isNumber() && newData.val() >= -180 && newData.val() <= 180"
+        },
+        "lat": {
+          ".validate": "newData.isNumber() && newData.val() >= -90 && newData.val() <= 90"
+        },
+        "without": {
+          ".validate": "newData.isString() && newData.val().matches(/^(been|passed|want)$/)"
+        },
+        "with": {
+          ".validate": "newData.isString() && newData.val().matches(/^(been|passed|want)$/)"
+        },
+        "notes": {
+          ".validate": "newData.isString() && newData.val().length <= 5000"
+        },
+        "times": {
+          "$time": {
+            ".validate": "newData.hasChildren(['months'])",
+            "label": {
+              ".validate": "newData.isString() && newData.val().length <= 60"
+            },
+            "months": {
+              "$month": {
+                ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 12"
+              }
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "images": {
+          "$image": {
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f-]+$/)"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "photos": {
+      ".read": "auth != null && auth.token.email != null && auth.token.email_verified === true && (root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit' || root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'view')",
+      "$photo": {
+        ".write": "auth != null && auth.token.email != null && auth.token.email_verified === true && root.child('travelMap/access').child(auth.token.email.toLowerCase().replace('.', ',')).val() === 'edit'",
+        ".validate": "newData.isString() && newData.val().length < 2000000 && newData.val().beginsWith('data:image/jpeg;base64,')"
+      }
+    }
+  }
+}

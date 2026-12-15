@@ -9,7 +9,7 @@
 <link rel="preload" href="vendor/overpass.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="locked">
 <main id="map" aria-label="World map">
   <canvas id="land"></canvas>
   <div id="pins"></div>
@@ -22,6 +22,17 @@
 </header>
 
 <div id="who" role="radiogroup" aria-label="Whose trips"></div>
+
+<div id="account">
+  <button type="button" id="backup">Back up</button>
+  <button type="button" id="sign-out">Sign out</button>
+</div>
+
+<div id="gate">
+  <h1>Travel map</h1>
+  <p id="gate-text" role="status"></p>
+  <button type="button" id="sign-in" hidden>Sign in with Google</button>
+</div>
 
 <div id="legend" role="group" aria-label="Show on the map"></div>
 

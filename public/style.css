@@ -170,3 +170,20 @@ textarea { resize: vertical; }
 .marks i[data-type=been] { background: #4cc39a; }
 .stop.on .marks i[data-type=been] { background: var(--been); }
 #legend .split { max-width: 210px; padding: 4px; font-size: 14px; line-height: 1.3; color: var(--ink); }
+
+/* ---- signing in ---- */
+#gate { display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(360px, calc(100vw - 32px)); background: #fff; border: 1.5px solid var(--ink); padding: 28px 28px 30px; }
+#gate h1 { margin: 0 0 14px; font-size: 28px; line-height: 1.15; font-weight: 750; }
+#gate p { margin: 0 0 16px; overflow-wrap: anywhere; }
+#gate p:empty { display: none; }
+#sign-in { width: 100%; min-height: 48px; padding-top: 2px; background: var(--ink); color: #fff; font-weight: 650; }
+#sign-in:hover { background: #1f4a5f; }
+.locked #gate { display: block; }
+.locked :is(#year, #who, #legend, #tools, #account) { display: none; }
+#account { position: fixed; top: calc(var(--year-h) + var(--edge)); right: var(--edge); display: flex; gap: 16px; transition: right .2s; }
+#account button { padding: 10px 2px 8px; font-weight: 600; line-height: 1.2; text-decoration: underline; text-underline-offset: 3px; }
+.editing #account { right: calc(384px + var(--edge)); }
+@media (max-width: 1000px) { .editing #account { display: none; } }
+@media (max-width: 760px) { #account { top: calc(var(--year-h) + var(--edge) + 48px); } }
+#card .shots a:not([href]) { cursor: default; }
+img[data-photo]:not([src]) { visibility: hidden; }

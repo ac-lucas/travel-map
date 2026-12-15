@@ -6,12 +6,15 @@
   "scripts": {
     "start": "node server.mjs",
     "vendor": "node scripts/vendor.mjs",
-    "test": "node --test"
+    "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/overpass": "^5.3.1",
     "all-the-cities": "^3.1.0",
     "d3": "^7.9.2",
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1",
+    "targaryen": "^3.1.0",
     "topojson-client": "^3.1.0",
     "world-atlas": "^2.0.2"
   }
