@@ -1,0 +1,75 @@
+[
+  {
+    "id": "iceland",
+    "name": "Iceland",
+    "lon": -21.895,
+    "lat": 64.136,
+    "without": "been",
+    "with": "want",
+    "times": [],
+    "notes": "",
+    "images": []
+  },
+  {
+    "id": "rio-de-janeiro",
+    "name": "Rio de Janeiro",
+    "lon": -43.182,
+    "lat": -22.906,
+    "without": "want",
+    "with": "want",
+    "times": [
+      {
+        "label": "Carnival",
+        "months": [
+          2
+        ]
+      },
+      {
+        "label": "New Year's Eve",
+        "months": [
+          12
+        ]
+      }
+    ],
+    "notes": "",
+    "images": []
+  },
+  {
+    "id": "kyoto",
+    "name": "Kyoto",
+    "lon": 135.754,
+    "lat": 35.021,
+    "without": "want",
+    "with": "want",
+    "times": [
+      {
+        "label": "Cherry blossoms",
+        "months": [
+          3,
+          4
+        ]
+      }
+    ],
+    "notes": "",
+    "images": []
+  },
+  {
+    "id": "munich",
+    "name": "Munich",
+    "lon": 11.575,
+    "lat": 48.137,
+    "without": "want",
+    "with": "want",
+    "times": [
+      {
+        "label": "Oktoberfest",
+        "months": [
+          9,
+          10
+        ]
+      }
+    ],
+    "notes": "",
+    "images": []
+  }
+]
