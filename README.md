@@ -2,7 +2,7 @@
 
 https://ac-lucas.github.io/travel-map/
 
-Sign in with Google to see the map. Pins and photos are saved in Firebase, and only people on the list can load them. Pushing to `main` updates the site.
+Sign in with Google to see the map. Pins and photos are saved in Firebase, and only accounts named in the database rules can load them. Pushing to `main` updates the site.
 
 Run it on this computer, then open http://localhost:4173
 
@@ -14,11 +14,17 @@ Run it on this computer, then open http://localhost:4173
 
 The map is one app inside a shared Firebase project. Everything it saves is under `travel` in the Realtime Database:
 
-- `travel/access`: who can get in. The key is the Gmail address in lowercase with every dot as a comma, the value is `edit` or `view`. Example: `jane,doe@gmail,com: "edit"`. Change it in the Firebase console.
 - `travel/pins`: every pin
 - `travel/photos`: photos, shrunk to 1600px with location data removed
 
-`database-rules.travel-map.json` is **only this app's section** of the rules. The rules are shared by every app in the project, so add this section next to the others. Never replace the whole file with it. Also check the rest of the rules: a `.read` or `.write` at the very top applies to everything below it, this map included.
+Who gets in is decided by the `travel` section of the database rules, by account ID:
+
+    "travel": {
+      ".read": "auth.uid === 'YOUR_ID'",
+      ".write": "auth.uid === 'YOUR_ID'"
+    }
+
+To let someone else in, have them sign in on the map once, copy their User UID from Authentication in the Firebase console, and add `|| auth.uid === 'THEIR_ID'` to both lines (they can edit) or only to `.read` (they can look).
 
 ## Backups
 
@@ -31,7 +37,7 @@ The map is one app inside a shared Firebase project. Everything it saves is unde
 - `places.js`: place search
 - `style.css`: colors are at the top
 - `data/`: starter pins, offered when the map is empty
-- `npm test`: checks the privacy rules and place search
+- `npm test`: checks place search
 - `npm start -- --fake`: the map at http://localhost:4174 with a pretend Firebase, for trying changes
 - `npm install && npm run vendor`: rebuilds `vendor` after changing a dependency
 

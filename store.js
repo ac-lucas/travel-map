@@ -10,9 +10,6 @@ const app = initializeApp(config);
 const auth = getAuth(app);
 const root = ref(getDatabase(app), 'travel');
 
-// Database keys can't contain dots, so a.b@gmail.com is stored as a,b@gmail,com
-export const emailKey = (email) => email.toLowerCase().replaceAll('.', ',');
-
 const list = (value) => Object.values(value ?? {}); // the database drops empty lists
 const fromDb = (id, p) => ({
   id, name: p.name, lon: p.lon, lat: p.lat, without: p.without ?? '', with: p.with ?? '', notes: p.notes ?? '',
@@ -28,12 +25,12 @@ const toDb = (p) => ({
 let pins = [];
 let online = false;
 
-// Calls back with { status: 'out' | 'denied' | 'error' | 'ready', email, canEdit, pins }.
+// Calls back with { status: 'out' | 'denied' | 'error' | 'ready', email, pins }.
 export function watch(tell) {
   let stop = () => {};
   let turn = 0;
   onValue(ref(getDatabase(app), '.info/connected'), (s) => { online = s.val() === true; });
-  onAuthStateChanged(auth, async (user) => {
+  onAuthStateChanged(auth, (user) => {
     const mine = ++turn;
     stop();
     stop = () => {};
@@ -41,15 +38,11 @@ export function watch(tell) {
     if (!user) { forgetPhotos(); return tell({ status: 'out' }); }
     const email = user.email ?? '';
     const refuse = (err) => { if (mine === turn) tell({ status: /permission.denied/i.test(`${err?.code} ${err?.message}`) ? 'denied' : 'error', email }); };
-    try {
-      const access = (await get(child(root, `access/${emailKey(email)}`))).val();
-      if (mine !== turn) return;
-      if (access !== 'edit' && access !== 'view') return tell({ status: 'denied', email });
-      stop = onValue(child(root, 'pins'), (snap) => {
-        pins = Object.entries(snap.val() ?? {}).map(([id, p]) => fromDb(id, p));
-        tell({ status: 'ready', email, canEdit: access === 'edit', pins });
-      }, refuse);
-    } catch (err) { refuse(err); }
+    // The database rules decide who gets in: anyone else is refused here.
+    stop = onValue(child(root, 'pins'), (snap) => {
+      pins = Object.entries(snap.val() ?? {}).map(([id, p]) => fromDb(id, p));
+      tell({ status: 'ready', email, pins });
+    }, refuse);
   });
 }
 

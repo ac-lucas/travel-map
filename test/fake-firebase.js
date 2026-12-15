@@ -1,7 +1,7 @@
 // Stands in for Firebase when the server runs with --fake, so the app can be
 // tried without signing in. Data lasts until the tab closes. Sign in as someone
-// else by setting localStorage.fakeUser (friend@example.com only views).
-const read = () => JSON.parse(sessionStorage.fakeDb || '{"travel":{"access":{"me@example,com":"edit","friend@example,com":"view"}}}');
+// else by setting localStorage.fakeUser; only me@example.com gets in.
+const read = () => JSON.parse(sessionStorage.fakeDb || '{}');
 const clean = (v) => { // like the real database: no nulls, no empty objects or lists
   if (v === null || typeof v !== 'object') return v;
   const entries = Object.entries(v).map(([k, x]) => [k, clean(x)]).filter(([, x]) => x !== null && x !== undefined);
@@ -14,15 +14,17 @@ const snap = (v) => ({ val: () => v, exists: () => v !== null });
 let user = JSON.parse(sessionStorage.fakeSignedIn || 'null');
 let tell = () => {};
 
+const denied = () => (user?.email === 'me@example.com' ? null : Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' }));
+
 const put = (changes) => {
-  if (at(`travel/access/${user?.email.replaceAll('.', ',')}`) !== 'edit') throw Object.assign(new Error('Permission denied'), { code: 'PERMISSION_DENIED' });
+  if (denied()) throw denied();
   const db = read();
   for (const [path, value] of changes) {
     const keys = path.split('/');
     const last = keys.pop();
     keys.reduce((v, k) => (v[k] ??= {}), db)[last] = value;
   }
-  sessionStorage.fakeDb = JSON.stringify(clean(db));
+  sessionStorage.fakeDb = JSON.stringify(clean(db) ?? {});
   listeners.forEach((l) => l());
 };
 
@@ -38,7 +40,8 @@ export const child = (parent, path) => `${parent}/${path}`;
 export const get = async (path) => snap(at(path));
 export const set = async (path, value) => put([[path, value]]);
 export const update = async (path, changes) => put(Object.entries(changes).map(([k, v]) => [`${path}/${k}`, v]));
-export const onValue = (path, fn) => {
+export const onValue = (path, fn, refuse) => {
+  if (refuse && denied()) { setTimeout(() => refuse(denied()), 0); return () => {}; }
   const run = () => fn(snap(path === '.info/connected' ? true : at(path)));
   listeners.add(run);
   setTimeout(run, 0);

@@ -639,7 +639,7 @@ function showGate(state) {
   const words = {
     wait: 'Loading…',
     out: '',
-    denied: `${state.email} isn't on the list for this map.`,
+    denied: `${state.email} can't open this map.`,
     error: "Couldn't load your pins. Check your connection, then reload the page.",
   };
   $('gate-text').textContent = words[state.status];
@@ -654,7 +654,7 @@ function onStore(state) {
   if (state.status !== 'ready') return showGate(state);
   const first = document.body.classList.contains('locked');
   pins = state.pins;
-  canEdit = state.canEdit;
+  canEdit = true;
   $('account').title = state.email;
   $('add').hidden = !canEdit || Boolean(draft);
   if (first) { document.body.classList.remove('locked'); resize(); }
