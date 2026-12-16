@@ -36,7 +36,6 @@ To let someone else in, have them sign in on the map once, copy their User UID f
 - `store.js`: sign-in and saving
 - `places.js`: place search
 - `style.css`: colors are at the top
-- `data/`: starter pins, offered when the map is empty
 - `npm test`: checks place search
 - `npm start -- --fake`: the map at http://localhost:4174 with a pretend Firebase, for trying changes
 - `npm install && npm run vendor`: rebuilds `vendor` after changing a dependency

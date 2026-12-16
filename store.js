@@ -3,8 +3,8 @@
 import {
   initializeApp, getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut as leave,
   getDatabase, ref, child, get, set, update, onValue,
-} from './vendor/firebase.js?v=986eb124';
-import config from './firebase-config.js?v=986eb124';
+} from './vendor/firebase.js?v=865f3ad9';
+import config from './firebase-config.js?v=865f3ad9';
 
 const app = initializeApp(config);
 const auth = getAuth(app);

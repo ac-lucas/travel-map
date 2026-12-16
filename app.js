@@ -1,13 +1,13 @@
 /* global d3, topojson */
-import { createSearch } from './places.js?v=986eb124';
-import * as store from './store.js?v=986eb124';
+import { createSearch } from './places.js?v=865f3ad9';
+import * as store from './store.js?v=865f3ad9';
 
 const TYPES = {
   been: { name: 'Been', color: 'var(--been)', glyph: '<path d="M7.6 11.8l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="2.4"/>' },
   passed: { name: 'Sorta been', color: 'var(--passed)', text: 'var(--ink)', glyph: '<path d="M7.5 11.5h9" stroke="#12303f" stroke-width="2.6"/>' },
   want: { name: 'Want to go', color: 'var(--want)', glyph: '<path d="M12 5.6l1.8 3.9 4.2.5-3.1 2.9.8 4.2-3.7-2.1-3.7 2.1.8-4.2L6 10l4.2-.5z" fill="#fff"/>' },
 };
-const VIEWS = { all: 'Everything', without: 'Without boyfriend', with: 'With boyfriend' };
+const VIEWS = { all: 'Everything', without: 'Solo', with: 'Together' };
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const $ = (id) => document.getElementById(id);
@@ -352,7 +352,7 @@ function renderControls() {
   $('legend').innerHTML = Object.entries(TYPES).map(([key, type]) =>
     `<button type="button" data-type="${key}" aria-pressed="${typeOn[key]}">${pinSvg([key])}<span class="name">${type.name}</span><span class="count">${
       pins.filter((p) => typesIn(p).includes(key)).length}</span></button>`).join('')
-    + (split ? '<div class="split"><span>Two colors: left is without boyfriend, right is with</span></div>' : '');
+    + (split ? '<div class="split"><span>Two colors: left is solo, right is together</span></div>' : '');
 
   const stops = ['All year', ...MONTHS];
   $('scrubber').querySelectorAll('.stop').forEach((el) => el.remove());
@@ -574,7 +574,7 @@ $('form').addEventListener('submit', async (e) => {
   e.preventDefault();
   const problem = !draft.name.trim() ? ['Give the place a name.', $('place')]
     : draft.lon === null ? ['Click the map to place the pin, or pick a match from the list.', $('place')]
-    : !draft.without && !draft.with ? ['Choose a type: without boyfriend, with boyfriend, or both.', document.querySelector('input[name=without]')]
+    : !draft.without && !draft.with ? ['Choose a type for solo, together, or both.', document.querySelector('input[name=without]')]
     : draft.times.some((time) => !time.months.length) ? ['Choose at least one month, or remove that time of year.', $('times').querySelector('.months button')]
     : null;
   if (problem) { $('error').textContent = problem[0]; problem[1].focus(); return; }
@@ -612,7 +612,7 @@ addEventListener('keydown', (e) => {
 addEventListener('beforeunload', (e) => { if (draft && JSON.stringify(draft) !== draftStart) e.preventDefault(); });
 
 let toastTimer = 0;
-function toast(message, action, run, stay) {
+function toast(message, action, run) {
   const el = $('toast');
   el.textContent = message;
   if (action) {
@@ -624,7 +624,7 @@ function toast(message, action, run, stay) {
   }
   el.hidden = false;
   clearTimeout(toastTimer);
-  if (!stay) toastTimer = setTimeout(() => { el.hidden = true; }, action ? 9000 : 3000);
+  toastTimer = setTimeout(() => { el.hidden = true; }, action ? 9000 : 3000);
 }
 
 /* ---------------------------------------------------------------- start */
@@ -649,7 +649,6 @@ function showGate(state) {
   render();
 }
 
-let offered = false;
 function onStore(state) {
   if (state.status !== 'ready') return showGate(state);
   const first = document.body.classList.contains('locked');
@@ -663,33 +662,6 @@ function onStore(state) {
     const now = pins.find((p) => p.id === cardPin.id);
     if (now) showCard(now, cardStays); else hideCard();
   }
-  if (!pins.length && canEdit && !offered) { offered = true; offerStarterPins(); }
-}
-
-// First run: offer the pins in data/, so the map doesn't start blank.
-async function offerStarterPins() {
-  const res = await fetch('data/pins.json').catch(() => null);
-  if (!res?.ok || !res.headers.get('content-type')?.includes('json')) return;
-  const local = await res.json();
-  if (!local.length) return;
-  toast('Your map is empty.', `Add the ${local.length} starter pins`, async () => {
-    try {
-      for (const pin of local) {
-        const images = [];
-        for (const name of pin.images) {
-          const blob = await (await fetch(`data/images/${name}`)).blob();
-          images.push(store.addPhoto(await new Promise((done, no) => {
-            const reader = new FileReader();
-            reader.onload = () => done(reader.result);
-            reader.onerror = no;
-            reader.readAsDataURL(blob);
-          })));
-        }
-        await store.savePin({ ...pin, images });
-      }
-      toast(`Added ${local.length} pins.`);
-    } catch (err) { toast(err.message); }
-  }, true);
 }
 
 $('sign-in').addEventListener('click', () => {
