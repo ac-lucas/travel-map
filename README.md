@@ -33,6 +33,7 @@ To let someone else in, have them sign in on the map once, copy their User UID f
 ## Files
 
 - `app.js`: map, pins, filters, scrubber, pin form
+- `detail.js`: what appears on zoom: states, lakes, finer coastlines, city names
 - `store.js`: sign-in and saving
 - `places.js`: place search
 - `style.css`: colors are at the top
@@ -42,4 +43,4 @@ To let someone else in, have them sign in on the map once, copy their User UID f
 
 ## Sources
 
-Country shapes: Natural Earth, via world-atlas. City list: [GeoNames](https://www.geonames.org), CC BY 4.0. Font: Overpass.
+Countries, lakes, and Canadian, Australian and Brazilian regions: Natural Earth, via world-atlas and sane-topojson. US states: US Census Bureau, via us-atlas. City list: [GeoNames](https://www.geonames.org), CC BY 4.0. Font: Overpass.

@@ -1,6 +1,7 @@
 /* global d3, topojson */
-import { createSearch } from './places.js?v=865f3ad9';
-import * as store from './store.js?v=865f3ad9';
+import { createSearch } from './places.js?v=70127f7a';
+import { createDetail, splitAtEdge } from './detail.js?v=70127f7a';
+import * as store from './store.js?v=70127f7a';
 
 const TYPES = {
   been: { name: 'Been', color: 'var(--been)', glyph: '<path d="M7.6 11.8l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="2.4"/>' },
@@ -35,6 +36,7 @@ let width = 0, height = 0, dpr = 1;
 let t = d3.zoomIdentity;
 let countries = [];
 let shapes = null;
+const detail = createDetail({ projection, redraw: () => schedule() });
 
 const zoom = d3.zoom()
   .scaleExtent([1, 120])
@@ -54,6 +56,7 @@ function resize() {
   canvas.height = Math.round(height * dpr);
   projection.fitExtent([[8, yearHeight() + 12], [width - 8, height - 44]], FRAME);
 
+  detail.reset();
   if (countries.length) {
     const toPath = (geo) => { const p = new Path2D(); d3.geoPath(projection, p)(geo); return p; };
     const path = d3.geoPath(projection);
@@ -81,13 +84,13 @@ function resize() {
 
 let frame = 0;
 function schedule() {
-  frame ||= requestAnimationFrame(() => { frame = 0; drawLand(); placePins(); placeCard(); });
+  frame ||= requestAnimationFrame(() => { frame = 0; const taken = placePins(); drawLand(taken); placeCard(); });
 }
 
 const css = getComputedStyle(document.documentElement);
 const color = (name) => css.getPropertyValue(name).trim();
 
-function drawLand() {
+function drawLand(taken) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!shapes) return;
@@ -95,6 +98,7 @@ function drawLand() {
   // Repeat the world to each side so it has no cut edge.
   const [west, south] = projection([-180, -85.05]);
   const span = projection([180, 0])[0] - west;
+  const colors = { land: color('--land'), sea: color('--sea'), border: color('--border'), state: color('--state'), country: color('--country') };
   for (const copy of [-1, 0, 1]) {
     const left = t.applyX(west + copy * span);
     if (left > width || left + span * t.k < 0) continue;
@@ -102,25 +106,18 @@ function drawLand() {
     ctx.strokeStyle = '#ffffff66';
     ctx.lineWidth = 1 / t.k;
     ctx.stroke(shapes.grid);
-    ctx.fillStyle = color('--land');
-    ctx.fill(shapes.land);
+    const x = -t.x / t.k - copy * span, y = -t.y / t.k;
+    detail.drawShapes(ctx, [x, y, x + width / t.k, y + height / t.k], t.k, shapes, colors);
+    ctx.fillStyle = colors.land;
     ctx.fillRect(west - 0.5 / t.k, south - 1, span + 1 / t.k, height); // Antarctica carries on down
-    ctx.strokeStyle = color('--border');
-    ctx.lineWidth = 0.8 / t.k;
-    ctx.stroke(shapes.borders);
   }
 
+  detail.need(t.k);
   if (t.k < 2) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  ctx.font = '500 13px Overpass, system-ui, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.fillStyle = '#6b8797';
-  for (const c of countries) {
-    const [x, y] = t.apply(c.at);
-    if (x < -80 || y < 0 || x > width + 80 || y > height) continue;
-    c.textWidth ||= ctx.measureText(c.properties.name).width;
-    if (c.span * t.k > c.textWidth * 1.3) ctx.fillText(c.properties.name, x, y);
-  }
+  // Keep names out from under the controls that have no background.
+  for (const id of ['legend', 'account']) { const r = $(id).getBoundingClientRect(); if (r.width) taken.push([r.left, r.top, r.right, r.bottom]); }
+  detail.drawNames(ctx, t, { width, height, top: yearHeight() }, countries, taken);
 }
 
 // The free part of the map, next to (or above) the edit panel.
@@ -239,6 +236,7 @@ function placePins() {
       el.lastChild.style.left = `${spots[at][0] - el.x + 13}px`;
     }
   }
+  return taken;
 }
 
 /* ----------------------------------------------------------- hover card */
@@ -679,18 +677,6 @@ $('backup').addEventListener('click', async () => {
   } catch { toast("Couldn't make the backup. Check your connection and try again."); } finally { $('backup').disabled = false; }
 });
 
-// Drops the straight segments along the date line and the pole, which are the
-// edge of the data and not a coast.
-function splitAtEdge(line) {
-  const parts = [[line[0]]];
-  for (let i = 1; i < line.length; i++) {
-    const [a, b] = [line[i - 1], line[i]];
-    const edge = (Math.abs(a[0]) > 179.99 && Math.abs(b[0]) > 179.99) || (a[1] < -85 && b[1] < -85);
-    if (edge) parts.push([b]); else parts.at(-1).push(b);
-  }
-  return parts.filter((part) => part.length > 1);
-}
-
 async function loadWorld() {
   const world = await (await fetch('vendor/countries-50m.json')).json();
   const { features } = topojson.feature(world, world.objects.countries);
@@ -707,7 +693,7 @@ async function loadWorld() {
 
 resize();
 new ResizeObserver(() => { resize(); renderPins(); }).observe(mapEl);
-document.fonts.ready.then(() => { for (const el of pinEls.values()) el.size = null; for (const c of countries) c.textWidth = 0; schedule(); });
+document.fonts.ready.then(() => { for (const el of pinEls.values()) el.size = null; for (const c of countries) c.textWidth = 0; detail.remeasure(); schedule(); });
 showGate({ status: 'wait' });
 store.watch(onStore);
 await loadWorld().catch(() => toast("Couldn't load the map. Reload the page to try again."));
