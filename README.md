@@ -40,7 +40,8 @@ To let someone else in, have them sign in on the map once, copy their User UID f
 - `npm test`: checks place search
 - `npm start -- --fake`: the map at http://localhost:4174 with a pretend Firebase, for trying changes
 - `npm install && npm run vendor`: rebuilds `vendor` after changing a dependency
+- `npm run landmarks`: refreshes the parks and landmarks list. Missing one? Add it to `EXTRAS` in `scripts/landmarks.mjs` first
 
 ## Sources
 
-Countries, lakes, and Canadian, Australian and Brazilian regions: Natural Earth, via world-atlas and sane-topojson. US states: US Census Bureau, via us-atlas. City list: [GeoNames](https://www.geonames.org), CC BY 4.0. Font: Overpass.
+Countries, lakes, and Canadian, Australian and Brazilian regions: Natural Earth, via world-atlas and sane-topojson. US states: US Census Bureau, via us-atlas. City list: [GeoNames](https://www.geonames.org), CC BY 4.0. National parks and landmarks: [Wikidata](https://www.wikidata.org), CC0. Font: Overpass.

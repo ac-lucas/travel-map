@@ -1,7 +1,7 @@
 /* global d3, topojson */
-import { createSearch } from './places.js?v=70127f7a';
-import { createDetail, splitAtEdge } from './detail.js?v=70127f7a';
-import * as store from './store.js?v=70127f7a';
+import { createSearch } from './places.js?v=bd6ab75f';
+import { createDetail, splitAtEdge } from './detail.js?v=bd6ab75f';
+import * as store from './store.js?v=bd6ab75f';
 
 const TYPES = {
   been: { name: 'Been', color: 'var(--been)', glyph: '<path d="M7.6 11.8l3 3 5.6-6.2" fill="none" stroke="#fff" stroke-width="2.4"/>' },

@@ -7,6 +7,7 @@
     "start": "node server.mjs",
     "stamp": "node scripts/stamp.mjs",
     "vendor": "node scripts/vendor.mjs",
+    "landmarks": "node scripts/landmarks.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
